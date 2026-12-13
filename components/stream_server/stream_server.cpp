@@ -119,16 +119,22 @@ void StreamServerComponent::write() {
 }
 
 void StreamServerComponent::dump_config() {
-    ESP_LOGCONFIG(TAG, "Stream Server:");
-    ESP_LOGCONFIG(TAG, "  Address: %s:%u",
-#if ESPHOME_VERSION_CODE >= VERSION_CODE(2024, 3, 0)
-                  esphome::network::get_ip_addresses().empty() ? "" : esphome::network::get_ip_addresses()[0].str().c_str(),
-#elif ESPHOME_VERSION_CODE >= VERSION_CODE(2021, 10, 0)
-                  esphome::network::get_ip_address().str().c_str(),
+#if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 2, 0)
+    char address[esphome::network::IP_ADDRESS_BUFFER_SIZE]{};
+    esphome::network::get_ip_addresses().front().str_to(address);
 #else
-                  network_get_address().c_str(),
+#if ESPHOME_VERSION_CODE >= VERSION_CODE(2024, 3, 0)
+    const auto address_string = esphome::network::get_ip_addresses().front().str();
+#elif ESPHOME_VERSION_CODE >= VERSION_CODE(2021, 10, 0)
+    const auto address_string = esphome::network::get_ip_address().str();
+#else
+    const auto address_string = network_get_address();
 #endif
-                  this->port_);
+    const char *address = address_string.c_str();
+#endif
+
+    ESP_LOGCONFIG(TAG, "Stream Server:");
+    ESP_LOGCONFIG(TAG, "  Address: %s:%u", address, this->port_);
 }
 
 void StreamServerComponent::on_shutdown() {
